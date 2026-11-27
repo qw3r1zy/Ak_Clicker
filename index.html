@@ -1,10 +1,9 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <title>AK Clicker — Multiplayer Arena</title>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AK Clicker — Tactical Widescreen Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,7 +24,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Mobile-first scrollable document; locked widescreen HUD on desktop (lg >= 1024px) */
     html, body {
       width: 100%;
       min-height: 100dvh;
@@ -33,7 +31,6 @@
       padding: 0;
       overflow-x: hidden;
       overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
       background-color: var(--bg-base);
       color: #f3f4f6;
       font-family: 'Inter', sans-serif;
@@ -41,7 +38,6 @@
 
     @media (min-width: 1024px) {
       html, body {
-        width: 100vw;
         height: 100vh;
         overflow: hidden;
       }
@@ -56,7 +52,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Tactical Grid & Ambient Glow */
     .tactical-bg {
       background-color: #0b0e14;
       background-image:
@@ -75,7 +70,6 @@
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
     }
 
-    /* AK-47 Recoil, Shake & Flash Animations */
     @keyframes akKickback {
       0% { transform: translate(0, 0) rotate(0deg) scale(1); }
       18% { transform: translate(-18px, -4px) rotate(-3.5deg) scale(0.985); }
@@ -112,7 +106,6 @@
       animation: floatShot 0.74s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Compact custom scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -126,172 +119,41 @@
     }
   </style>
 </head>
-<body class="tactical-bg w-full min-h-[100dvh] lg:w-screen lg:h-screen overflow-x-hidden overflow-y-auto lg:overflow-hidden select-none">
+<body class="tactical-bg w-full min-h-[100dvh] lg:h-screen lg:overflow-hidden select-none">
 
-  <!-- Fullscreen 60fps Particle Canvas (Brass Shell Casings, Sparks, Shockwaves & Smoke) -->
   <canvas id="fxCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-30"></canvas>
-
-  <!-- Toast Banner Container (Zero alert() usage) -->
   <div id="toastContainer" class="fixed top-14 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-1.5 pointer-events-none"></div>
 
-  <!-- ===================================================================== -->
-  <!-- 1. FULLSCREEN START COMMAND OVERLAY (SCROLLABLE ON MOBILE)            -->
-  <!-- ===================================================================== -->
-  <div id="startOverlay" class="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6 bg-[#07090e]/95 backdrop-blur-xl">
-    <!-- Animated Title Canvas Backdrop -->
-    <canvas id="titleBgCanvas" class="fixed inset-0 w-full h-full pointer-events-none opacity-45"></canvas>
+  <div id="mainHud" class="w-full min-h-[100dvh] lg:h-screen flex flex-col p-2.5 sm:p-3 gap-2.5 lg:overflow-hidden">
 
-    <div class="relative z-10 my-auto w-full max-w-5xl max-h-[92dvh] overflow-y-auto glass-panel rounded-3xl p-5 sm:p-8 border border-amber-500/30 flex flex-col justify-between gap-5">
-      <!-- Top Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
-        <div class="flex items-center gap-3">
-          <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_12px_#f59e0b]"></span>
-          <span class="font-tactical text-xs sm:text-sm font-bold tracking-[0.25em] text-amber-400 uppercase">
-            Tactical Ordnance Command // AK-47 Edition
-          </span>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs font-mono-num">
-          <button id="btnTitleFullscreen" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-gray-200 font-bold cursor-pointer">
-            FULLSCREEN
-          </button>
-          <span class="px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 font-bold">PRESTIGE</span>
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">20 SQUAD UNITS</span>
-          <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold">100 RANKS</span>
-        </div>
-      </div>
-
-      <!-- Centerpiece: Title + Nickname + High-Detail AK-47 Illustration -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
-        <div class="lg:col-span-5 space-y-3 text-left">
-          <h1 class="font-tactical text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-none">
-            AK <span class="text-amber-400">CLICKER</span>
-          </h1>
-          <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
-            Fire your custom AK-47, recruit <span class="text-amber-300 font-semibold">20 escalating military units</span> from Trigger Fingers to Eternal Kalashnikov Cores, install weapon mods, climb <span class="text-emerald-400 font-semibold">100 ranks</span>, or challenge rivals online!
-          </p>
-
-          <!-- Commander Callsign Input -->
-          <div class="pt-1">
-            <label for="playerCallsignInput" class="block text-[11px] font-mono-num font-bold uppercase tracking-wider text-gray-400 mb-1">
-              Commander Callsign
-            </label>
-            <input id="playerCallsignInput" type="text" maxlength="16" value="Commander" placeholder="Enter Callsign..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 font-mono-num text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-400 select-text" />
-          </div>
-        </div>
-
-        <div class="lg:col-span-7 bg-black/45 border border-white/10 rounded-2xl p-4 sm:p-5 flex items-center justify-center relative overflow-hidden">
-          <div class="absolute top-2.5 right-3 text-[10px] font-mono-num tracking-widest text-amber-400/75 uppercase">
-            7.62x39MM // KALASHNIKOV SPEC
-          </div>
-          <!-- Detailed Centerpiece AK-47 SVG -->
-          <svg viewBox="0 0 740 220" class="w-full h-auto max-h-40 sm:max-h-44 drop-shadow-[0_14px_28px_rgba(0,0,0,0.9)]" aria-hidden="true">
-            <defs>
-              <linearGradient id="startWood" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#c2410c"/>
-                <stop offset="50%" stop-color="#78350f"/>
-                <stop offset="100%" stop-color="#451a03"/>
-              </linearGradient>
-              <linearGradient id="startSteel" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#475569"/>
-                <stop offset="45%" stop-color="#1e293b"/>
-                <stop offset="100%" stop-color="#0f172a"/>
-              </linearGradient>
-              <linearGradient id="startMag" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#9a3412"/>
-                <stop offset="60%" stop-color="#7c2d12"/>
-                <stop offset="100%" stop-color="#431407"/>
-              </linearGradient>
-            </defs>
-            <path d="M24 94 L145 94 L170 118 L154 162 L102 162 L84 130 L24 130 Z" fill="url(#startWood)" stroke="#290f02" stroke-width="3" stroke-linejoin="round"/>
-            <line x1="40" y1="106" x2="138" y2="106" stroke="#d97706" stroke-width="2" opacity="0.5"/>
-            <rect x="166" y="84" width="205" height="52" rx="6" fill="url(#startSteel)" stroke="#090d16" stroke-width="3"/>
-            <rect x="208" y="60" width="66" height="24" rx="4" fill="#1e293b" stroke="#090d16" stroke-width="2.5"/>
-            <rect x="220" y="64" width="42" height="14" rx="2" fill="#0f172a" stroke="#f59e0b" stroke-width="1.2"/>
-            <circle cx="241" cy="71" r="2.5" fill="#ef4444"/>
-            <path d="M242 136 L274 136 L262 188 L225 183 Z" fill="url(#startWood)" stroke="#290f02" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M294 136 L346 136 C358 168 374 194 402 210 L362 216 C332 198 316 168 294 136 Z" fill="url(#startMag)" stroke="#290d02" stroke-width="3" stroke-linejoin="round"/>
-            <rect x="371" y="88" width="152" height="42" rx="6" fill="url(#startWood)" stroke="#290f02" stroke-width="3"/>
-            <g stroke="#290f02" stroke-width="2.5">
-              <line x1="392" y1="93" x2="392" y2="125"/><line x1="414" y1="93" x2="414" y2="125"/>
-              <line x1="436" y1="93" x2="436" y2="125"/><line x1="458" y1="93" x2="458" y2="125"/>
-              <line x1="480" y1="93" x2="480" y2="125"/><line x1="502" y1="93" x2="502" y2="125"/>
-            </g>
-            <rect x="371" y="74" width="158" height="11" rx="3" fill="url(#startSteel)" stroke="#090d16" stroke-width="2.5"/>
-            <rect x="523" y="95" width="146" height="13" fill="url(#startSteel)" stroke="#090d16" stroke-width="2.5"/>
-            <path d="M578 95 L588 66 L602 66 L602 95 Z" fill="#1e293b" stroke="#090d16" stroke-width="2.5"/>
-            <path d="M669 91 L706 85 L711 112 L669 111 Z" fill="#0f172a" stroke="#020617" stroke-width="2.5"/>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Mode Selection Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 pt-1">
-        <button id="btnStartSingleplayer" type="button" class="group p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-950 text-left shadow-lg shadow-amber-500/20 transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-between gap-3">
-          <div>
-            <div class="font-tactical text-2xl sm:text-3xl font-extrabold tracking-wide">SINGLEPLAYER</div>
-            <p class="text-xs font-semibold text-gray-950/85 mt-0.5">
-              Recruit 20 Squad Units • Install Weapon Mods • Climb 100 Ranks
-            </p>
-          </div>
-          <span class="px-3.5 py-2.5 rounded-xl bg-black/15 font-mono-num text-xs font-extrabold uppercase shrink-0">DEPLOY &rarr;</span>
-        </button>
-
-        <button id="btnStartMultiplayer" type="button" class="group p-4 sm:p-5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border-2 border-red-500/50 hover:border-red-400 text-white text-left transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-between gap-3">
-          <div>
-            <div class="font-tactical text-2xl sm:text-3xl font-extrabold tracking-wide text-red-400">MULTIPLAYER</div>
-            <p class="text-xs text-gray-300 mt-0.5">
-              Target Race (20K–100M) or Time Attack (10s / 60s / 10m) vs Rivals
-            </p>
-          </div>
-          <span class="px-3.5 py-2.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-mono-num text-xs font-extrabold uppercase shrink-0">ARENA &rarr;</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- 2. MAIN RESPONSIVE HUD (SCROLLABLE ON MOBILE, 3-COL WIDESCREEN ON LG) -->
-  <!-- ===================================================================== -->
-  <div id="mainHud" class="w-full min-h-[100dvh] h-auto lg:w-screen lg:h-screen flex flex-col p-2.5 sm:p-3 pb-8 lg:pb-3 gap-2.5 overflow-visible lg:overflow-hidden">
-
-    <!-- Top Tactical Header Bar (Wraps cleanly on mobile; fixed height on desktop) -->
-    <header class="min-h-[3rem] lg:h-12 shrink-0 glass-panel rounded-2xl px-3 sm:px-4 py-2 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-      <!-- Left: Logo + Rank Badge & Progress -->
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 shrink-0">
+    <header class="min-h-12 shrink-0 glass-panel rounded-2xl px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <a href="./index.html" class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/35 shrink-0 no-underline">
           <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           <span class="font-tactical font-extrabold text-sm sm:text-base tracking-wider text-white">AK CLICKER</span>
-        </div>
+        </a>
 
-        <!-- Compact Rank Pill in Header -->
-        <button id="btnHeaderRank" type="button" class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-black/40 hover:bg-black/60 border border-white/10 transition cursor-pointer">
+        <button id="btnHeaderRank" type="button" class="hidden sm:flex items-center gap-2.5 px-3 py-1 rounded-xl bg-black/40 hover:bg-black/60 border border-white/10 transition cursor-pointer">
           <span class="px-1.5 py-0.5 rounded bg-amber-500 text-gray-950 font-mono-num text-[11px] font-black">
             R<span id="hdrRankNum">1</span>/100
           </span>
-          <span id="hdrRankTitle" class="hidden sm:inline font-tactical font-bold text-xs text-amber-200 truncate max-w-[140px]">Recruit</span>
-          <div class="w-12 sm:w-20 h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <span id="hdrRankTitle" class="font-tactical font-bold text-xs text-amber-200 truncate max-w-[150px]">Recruit</span>
+          <div class="w-20 h-1.5 rounded-full bg-white/10 overflow-hidden">
             <div id="hdrRankBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400" style="width: 0%;"></div>
           </div>
         </button>
       </div>
 
-      <!-- Right Action Controls: Multiplayer, Prestige, Sound, Fullscreen, Main Menu -->
-      <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-        <button id="btnOpenMpModal" type="button" class="px-2.5 sm:px-3 py-2 lg:py-1.5 rounded-xl text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/40 transition cursor-pointer">
-          MULTIPLAYER
-        </button>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+        <a href="./einzelspieler.html" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition cursor-pointer no-underline">SINGLEPLAYER</a>
+        <button id="btnOpenMpModal" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-mono-num font-bold bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-500/40 transition cursor-pointer">NEW MATCH</button>
 
-        <button id="btnPrestigeModal" type="button" class="px-2.5 py-2 lg:py-1.5 rounded-xl text-xs font-mono-num font-bold bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/40 transition cursor-pointer">
-          PRESTIGE (<span id="hdrPrestigeMult">1.0x</span>)
-        </button>
-
-        <button id="btnToggleSfx" type="button" class="px-2.5 py-2 lg:py-1.5 rounded-xl text-xs font-mono-num font-bold bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer flex items-center gap-1.5" title="Toggle Sound">
+        <button id="btnToggleSfx" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-mono-num font-bold bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer flex items-center gap-1.5" title="Toggle Sound">
           <span id="sfxIcon">🔊</span>
           <span class="hidden md:inline" id="sfxLabel">SFX: ON</span>
         </button>
 
-        <!-- Prominent Tactical Fullscreen Toggle Button -->
-        <button id="btnFullscreenToggle" type="button" class="px-2.5 sm:px-3 py-2 lg:py-1.5 rounded-xl text-xs font-mono-num font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition cursor-pointer flex items-center gap-1.5" title="Toggle Fullscreen">
+        <button id="btnFullscreenToggle" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-mono-num font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition cursor-pointer flex items-center gap-1.5" title="Toggle Fullscreen">
           <svg id="fsEnterIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
           </svg>
@@ -301,21 +163,78 @@
           <span id="fsButtonLabel" class="hidden sm:inline">FULLSCREEN</span>
         </button>
 
-        <button id="btnMainMenu" type="button" class="px-2.5 sm:px-3 py-2 lg:py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer">
+        <a href="./index.html" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer no-underline">
           MENU
-        </button>
+        </a>
       </div>
     </header>
 
-    <!-- 3-Column Grid: Stacked & naturally expanding on mobile (<1024px), 3-column fixed on desktop (lg) -->
-    <div class="flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-2.5 overflow-visible lg:overflow-hidden">
+    <div class="flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:overflow-hidden">
 
-      <!-- ================================================================= -->
-      <!-- CENTER ARENA (Order 1 on Mobile so AK-47 is right at top, Order 2 on Desktop) -->
-      <!-- ================================================================= -->
-      <main class="order-1 lg:order-2 lg:col-span-5 h-auto lg:h-full lg:min-h-0 glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 relative overflow-hidden border border-white/10">
+      <aside class="order-3 lg:order-1 lg:col-span-3 lg:h-full lg:min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
+        <div class="glass-panel rounded-2xl p-3 shrink-0 border border-white/10">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+            <span class="font-tactical text-xs font-bold uppercase tracking-wider text-gray-300">Combat Telemetry</span>
+            <span id="hudModeBadge" class="px-2 py-0.5 rounded bg-red-500/25 text-red-300 font-mono-num text-[10px] font-bold">ARENA</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs font-mono-num">
+            <div class="p-2 rounded-xl bg-black/35 border border-white/5">
+              <div class="text-[10px] text-gray-400">SHOTS / SEC</div>
+              <div id="teleSps" class="text-emerald-400 font-extrabold text-sm truncate">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-black/35 border border-white/5">
+              <div class="text-[10px] text-gray-400">SHOTS / CLICK</div>
+              <div id="teleSpc" class="text-amber-300 font-extrabold text-sm truncate">+1</div>
+            </div>
+            <div class="p-2 rounded-xl bg-black/35 border border-white/5">
+              <div class="text-[10px] text-gray-400">TOTAL CLICKS</div>
+              <div id="teleClicks" class="text-gray-200 font-bold text-xs truncate">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-black/35 border border-white/5">
+              <div class="text-[10px] text-gray-400">CRIT CHANCE</div>
+              <div id="teleCrit" class="text-red-400 font-bold text-xs truncate">5% (3x)</div>
+            </div>
+          </div>
+        </div>
 
-        <!-- Prominent Shot Counter & SPS Readout -->
+        <div class="glass-panel rounded-2xl p-3 shrink-0 border border-amber-500/25">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-gray-950 flex flex-col items-center justify-center shrink-0 shadow">
+                <span class="text-[9px] font-black uppercase leading-none">RANK</span>
+                <span id="rankNumLeft" class="font-mono-num text-base font-black leading-tight">1</span>
+              </div>
+              <div class="min-w-0">
+                <div id="rankTitleLeft" class="font-tactical font-bold text-sm text-white truncate">Recruit</div>
+                <div id="rankNextLeft" class="font-mono-num text-[10px] text-gray-400 truncate">Next: 80 shots</div>
+              </div>
+            </div>
+            <button id="btnViewAllRanks" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[10px] font-mono-num font-bold text-amber-300 uppercase shrink-0 cursor-pointer">
+              100 RANKS
+            </button>
+          </div>
+          <div class="mt-2 w-full h-2 rounded-full bg-black/60 overflow-hidden border border-white/10">
+            <div id="rankBarLeft" class="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-3 lg:flex-1 lg:min-h-0 flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between pb-1.5 border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 id="lbPanelTitle" class="font-tactical text-xs font-bold uppercase tracking-wider text-gray-200">
+                Live Arena Standings
+              </h2>
+            </div>
+            <span id="lbPanelTag" class="text-[10px] font-mono-num text-gray-400">ONLINE</span>
+          </div>
+
+          <div id="lbRowsContainer" class="flex-1 min-h-0 flex flex-col justify-evenly py-1 gap-1"></div>
+        </div>
+      </aside>
+
+      <main class="order-1 lg:order-2 lg:col-span-5 lg:h-full lg:min-h-0 glass-panel rounded-2xl p-4 flex flex-col justify-between relative overflow-hidden border border-white/10">
+
         <div class="text-center z-10 shrink-0">
           <div class="text-[11px] font-tactical font-bold uppercase tracking-[0.22em] text-amber-400">
             Ammo Stockpile / Rounds Fired
@@ -323,18 +242,17 @@
           <div id="centerShotsDisplay" class="font-mono-num text-4xl sm:text-5xl xl:text-6xl font-extrabold text-white tracking-tight leading-tight">
             0
           </div>
-          <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
-            <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 font-mono-num text-xs sm:text-sm font-bold text-emerald-300">
+          <div class="flex items-center justify-center gap-2.5 mt-0.5">
+            <span class="px-3 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 font-mono-num text-xs sm:text-sm font-bold text-emerald-300">
               <span id="centerSpsDisplay">0</span> SPS
             </span>
-            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 font-mono-num text-xs sm:text-sm font-bold text-amber-300">
+            <span class="px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 font-mono-num text-xs sm:text-sm font-bold text-amber-300">
               +<span id="centerSpcDisplay">1</span> / CLICK
             </span>
           </div>
         </div>
 
-        <!-- Active Multiplayer Match Telemetry Strip (Shown during MP matches) -->
-        <div id="mpMatchStrip" class="hidden z-10 rounded-xl bg-red-950/50 border border-red-500/45 px-3.5 py-2 shrink-0">
+        <div id="mpMatchStrip" class="hidden z-10 rounded-xl bg-red-950/50 border border-red-500/45 px-3.5 py-2 my-2 shrink-0">
           <div class="flex items-center justify-between text-xs font-mono-num mb-1">
             <span id="mpStripRule" class="font-bold text-red-300 uppercase">TARGET RACE: 20,000</span>
             <span class="text-white font-extrabold">TIME: <span id="mpStripClock" class="text-amber-300">00:10</span></span>
@@ -344,17 +262,14 @@
           </div>
           <div class="flex items-center justify-between text-[11px] text-gray-300 mt-1">
             <span id="mpStripLeader">Leader: Commander</span>
-            <button id="btnEndMpEarly" type="button" class="text-red-300 hover:text-white underline cursor-pointer py-0.5">Finish Match</button>
+            <button id="btnEndMpEarly" type="button" class="text-red-300 hover:text-white underline cursor-pointer">Finish Match</button>
           </div>
         </div>
 
-        <!-- Center Interactive AK-47 Rifle Stage -->
-        <div class="min-h-[180px] sm:min-h-[220px] lg:flex-1 lg:min-h-0 flex items-center justify-center relative py-2">
-          <!-- Subtle Tactical Reticle Ring -->
+        <div class="flex-1 min-h-[180px] sm:min-h-[220px] lg:min-h-0 flex items-center justify-center relative my-1">
           <div class="pointer-events-none absolute w-56 h-56 sm:w-80 sm:h-80 rounded-full border border-amber-500/10"></div>
           <div class="pointer-events-none absolute w-40 h-40 sm:w-56 sm:h-56 rounded-full border border-dashed border-white/5"></div>
 
-          <!-- Muzzle Flash Graphic -->
           <div id="akMuzzleFlash" class="hidden pointer-events-none absolute right-[3%] sm:right-[6%] top-[43%] -translate-y-1/2 z-20">
             <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-32 sm:h-32">
               <polygon points="8,70 54,50 40,14 76,48 124,24 92,66 134,88 86,88 100,126 64,94 24,118 44,78" fill="#f59e0b" stroke="#ef4444" stroke-width="3"/>
@@ -362,8 +277,7 @@
             </svg>
           </div>
 
-          <!-- Clickable Custom-Illustrated AK-47 SVG -->
-          <button id="akRifleButton" type="button" aria-label="Fire AK-47" class="w-full h-full max-h-[260px] lg:max-h-[280px] flex items-center justify-center focus:outline-none cursor-pointer px-2 py-2">
+          <button id="akRifleButton" type="button" aria-label="Fire AK-47" class="w-full h-full max-h-[280px] flex items-center justify-center focus:outline-none cursor-pointer px-2">
             <div id="akRifleRig" class="w-full max-w-[550px] transition-transform">
               <svg viewBox="0 0 760 235" class="w-full h-auto drop-shadow-[0_18px_34px_rgba(0,0,0,0.9)]">
                 <defs>
@@ -394,23 +308,19 @@
                   </linearGradient>
                 </defs>
 
-                <!-- Wooden Buttstock -->
                 <path d="M22 98 L148 98 L174 122 L156 168 L102 168 L84 134 L22 134 Z" fill="url(#woodGrad)" stroke="#1f0a03" stroke-width="3.5" stroke-linejoin="round"/>
                 <path d="M36 110 L140 110" stroke="#fb923c" stroke-width="2" opacity="0.45"/>
                 <circle cx="52" cy="126" r="4.5" fill="#334155" stroke="#090d16" stroke-width="2"/>
 
-                <!-- Ribbed Receiver (Upgrades to Gold when Gold Receiver mod is bought) -->
                 <rect id="svgReceiverBody" x="170" y="88" width="212" height="54" rx="6" fill="url(#receiverGrad)" stroke="#06090f" stroke-width="3.5"/>
                 <path d="M184 96 L360 96" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
 
-                <!-- Bolt Carrier & Charging Handle -->
                 <rect x="276" y="101" width="66" height="12" rx="3" fill="url(#chromeBolt)" stroke="#0f172a" stroke-width="2"/>
                 <rect x="294" y="103" width="12" height="8" rx="2" fill="#0f172a"/>
                 <circle cx="185" cy="124" r="3.5" fill="#94a3b8"/>
                 <circle cx="366" cy="124" r="3.5" fill="#94a3b8"/>
                 <path d="M242 122 L292 117" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
 
-                <!-- Red Dot Holographic Sight (Appears when Red Dot Sight mod is unlocked) -->
                 <g id="svgOpticSight" class="opacity-35 transition-opacity">
                   <rect x="206" y="82" width="84" height="6" rx="2" fill="#334155"/>
                   <rect x="214" y="56" width="68" height="26" rx="5" fill="#1e293b" stroke="#06090f" stroke-width="2.5"/>
@@ -418,16 +328,13 @@
                   <circle cx="248" cy="68.5" r="2.8" fill="#ef4444"/>
                 </g>
 
-                <!-- Pistol Grip -->
                 <path d="M248 142 L282 142 L268 196 L230 190 Z" fill="url(#woodGrad)" stroke="#1f0a03" stroke-width="3.5" stroke-linejoin="round"/>
                 <path d="M282 142 Q294 164 310 142" fill="none" stroke="#1e293b" stroke-width="3.5"/>
                 <path d="M292 142 Q290 152 296 155" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
 
-                <!-- Curved 30-Round Magazine -->
                 <path d="M306 142 L360 142 C372 176 390 204 420 222 L378 228 C346 208 328 176 306 142 Z" fill="url(#magPolymer)" stroke="#1f0a03" stroke-width="3.5" stroke-linejoin="round"/>
                 <path d="M322 146 L348 146 C359 175 374 199 398 215" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.4"/>
 
-                <!-- Ventilated Handguard -->
                 <rect x="382" y="92" width="156" height="44" rx="6" fill="url(#woodGrad)" stroke="#1f0a03" stroke-width="3.5"/>
                 <g stroke="#1f0a03" stroke-width="2.8" stroke-linecap="round">
                   <line x1="404" y1="98" x2="404" y2="130"/><line x1="426" y1="98" x2="426" y2="130"/>
@@ -435,15 +342,12 @@
                   <line x1="492" y1="98" x2="492" y2="130"/><line x1="514" y1="98" x2="514" y2="130"/>
                 </g>
 
-                <!-- Gas Tube & Gas Block -->
                 <rect x="382" y="77" width="164" height="12" rx="3" fill="url(#receiverGrad)" stroke="#06090f" stroke-width="2.5"/>
                 <path d="M534 77 L552 77 L558 99 L534 99 Z" fill="#1e293b" stroke="#06090f" stroke-width="2.5"/>
 
-                <!-- Barrel & Cleaning Rod -->
                 <rect x="538" y="99" width="152" height="13" fill="url(#receiverGrad)" stroke="#06090f" stroke-width="2.5"/>
                 <line x1="538" y1="117" x2="668" y2="117" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
 
-                <!-- Front Sight Post & Slant Muzzle Brake -->
                 <path d="M598 99 L608 68 L622 68 L622 99 Z" fill="#1e293b" stroke="#06090f" stroke-width="2.5"/>
                 <line x1="613" y1="73" x2="613" y2="88" stroke="#f59e0b" stroke-width="2"/>
                 <path d="M690 95 L730 89 L735 116 L690 115 Z" fill="#090d16" stroke="#020617" stroke-width="2.5"/>
@@ -452,153 +356,79 @@
           </button>
         </div>
 
-        <!-- Bottom Controls & Reset Bar -->
         <div class="shrink-0 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-gray-400">
           <span>Tap AK-47 or press <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-gray-200 font-mono-num">SPACE</kbd> to fire</span>
-          <div class="flex items-center gap-2">
-            <span class="font-mono-num text-emerald-400/90">Auto-Save ON</span>
-            <button id="btnResetCareer" type="button" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-semibold cursor-pointer">
-              Reset
-            </button>
-          </div>
+          <span class="font-mono-num text-red-400 font-bold">ARENA MODE</span>
         </div>
       </main>
 
-      <!-- ================================================================= -->
-      <!-- RIGHT PANEL (Order 2 on Mobile for easy scrolling to upgrades, Order 3 on Desktop) -->
-      <!-- ================================================================= -->
-      <aside class="order-2 lg:order-3 lg:col-span-4 h-auto lg:h-full lg:min-h-0 glass-panel rounded-2xl p-3.5 flex flex-col justify-between overflow-visible lg:overflow-hidden">
+      <aside class="order-2 lg:order-3 lg:col-span-4 lg:h-full lg:min-h-0 glass-panel rounded-2xl p-3.5 flex flex-col justify-between lg:overflow-hidden">
 
-        <!-- Store Header: Tabs (UNITS vs CLICKERS & MODS vs OPTIONS) + Buy Qty (1x / 10x / MAX) -->
-        <div class="shrink-0 space-y-2 pb-2.5 border-b border-white/10">
-          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-            <div class="grid grid-cols-3 gap-1 bg-black/45 p-1 rounded-xl border border-white/10 w-full sm:flex-1">
-              <button type="button" id="tabUnitsBtn" class="py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer">
+        <div class="shrink-0 space-y-2 pb-2 border-b border-white/10">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="grid grid-cols-3 gap-1 bg-black/45 p-1 rounded-xl border border-white/10 flex-1 min-w-[200px]">
+              <button type="button" id="tabUnitsBtn" class="py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer">
                 UNITS (20)
               </button>
-              <button type="button" id="tabModsBtn" class="py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer">
+              <button type="button" id="tabModsBtn" class="py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer">
                 CLICKERS &amp; MODS
               </button>
-              <button type="button" id="tabOptionsBtn" class="py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer">
+              <button type="button" id="tabOptionsBtn" class="py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer">
                 OPTIONS
               </button>
             </div>
 
-            <!-- Buy Quantity Toggle (1x, 10x, MAX) -->
-            <div id="buyQtyGroup" class="flex items-center justify-center gap-1 bg-black/45 p-1 rounded-xl border border-white/10 w-full sm:w-auto shrink-0">
-              <button type="button" data-qty="1" class="qty-btn flex-1 sm:flex-initial px-3 lg:px-2 py-1.5 lg:py-1 rounded-lg text-[11px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer">1x</button>
-              <button type="button" data-qty="10" class="qty-btn flex-1 sm:flex-initial px-3 lg:px-2 py-1.5 lg:py-1 rounded-lg text-[11px] font-mono-num font-bold text-gray-300 hover:text-white cursor-pointer">10x</button>
-              <button type="button" data-qty="max" class="qty-btn flex-1 sm:flex-initial px-3 lg:px-2 py-1.5 lg:py-1 rounded-lg text-[11px] font-mono-num font-bold text-gray-300 hover:text-white cursor-pointer">MAX</button>
+            <div id="buyQtyGroup" class="flex items-center gap-1 bg-black/45 p-1 rounded-xl border border-white/10 shrink-0">
+              <button type="button" data-qty="1" class="qty-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer">1x</button>
+              <button type="button" data-qty="10" class="qty-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-bold text-gray-300 hover:text-white cursor-pointer">10x</button>
+              <button type="button" data-qty="max" class="qty-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-bold text-gray-300 hover:text-white cursor-pointer">MAX</button>
             </div>
           </div>
         </div>
 
-        <!-- Store Items Grid (Expands naturally on mobile, scrolls cleanly on desktop) -->
-        <div id="storeItemsList" class="lg:flex-1 lg:min-h-0 flex flex-col lg:justify-between py-2 lg:py-1.5 gap-2 lg:gap-1.5 overflow-visible lg:overflow-y-auto pr-0 lg:pr-0.5">
-          <!-- Rendered dynamically -->
-        </div>
+        <div id="storeItemsList" class="lg:flex-1 lg:min-h-0 flex flex-col justify-between py-2 gap-2 lg:overflow-y-auto pr-0.5"></div>
 
-        <!-- Store Pagination Footer -->
-        <div class="shrink-0 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-          <div id="storePageButtons" class="flex flex-wrap items-center gap-1.5">
-            <!-- Page buttons rendered dynamically -->
-          </div>
+        <div class="shrink-0 pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div id="storePageButtons" class="flex flex-wrap items-center gap-1.5"></div>
           <span id="storeFooterHint" class="text-[11px] font-mono-num text-gray-400 truncate">
-            1.15x Cookie-Style Scaling
+            1.15x Scaling
           </span>
-        </div>
-      </aside>
-
-      <!-- ================================================================= -->
-      <!-- LEFT PANEL (Order 3 on Mobile below Store, Order 1 on Desktop)    -->
-      <!-- ================================================================= -->
-      <aside class="order-3 lg:order-1 lg:col-span-3 h-auto lg:h-full lg:min-h-0 flex flex-col gap-2.5 overflow-visible lg:overflow-hidden">
-
-        <!-- Live Combat Telemetry Grid -->
-        <div class="glass-panel rounded-2xl p-3.5 lg:p-3 shrink-0 border border-white/10">
-          <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
-            <span class="font-tactical text-xs font-bold uppercase tracking-wider text-gray-300">Combat Telemetry</span>
-            <span id="hudModeBadge" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono-num text-[10px] font-bold">SOLO</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 lg:gap-1.5 text-xs font-mono-num">
-            <div class="p-2.5 lg:p-2 rounded-xl bg-black/35 border border-white/5">
-              <div class="text-[10px] text-gray-400">SHOTS / SEC</div>
-              <div id="teleSps" class="text-emerald-400 font-extrabold text-sm truncate">0</div>
-            </div>
-            <div class="p-2.5 lg:p-2 rounded-xl bg-black/35 border border-white/5">
-              <div class="text-[10px] text-gray-400">SHOTS / CLICK</div>
-              <div id="teleSpc" class="text-amber-300 font-extrabold text-sm truncate">+1</div>
-            </div>
-            <div class="p-2.5 lg:p-2 rounded-xl bg-black/35 border border-white/5">
-              <div class="text-[10px] text-gray-400">TOTAL CLICKS</div>
-              <div id="teleClicks" class="text-gray-200 font-bold text-xs truncate">0</div>
-            </div>
-            <div class="p-2.5 lg:p-2 rounded-xl bg-black/35 border border-white/5">
-              <div class="text-[10px] text-gray-400">CRIT CHANCE</div>
-              <div id="teleCrit" class="text-red-400 font-bold text-xs truncate">5% (3x)</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Rank 1-100 Card -->
-        <div class="glass-panel rounded-2xl p-3.5 lg:p-3 shrink-0 border border-amber-500/25">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-gray-950 flex flex-col items-center justify-center shrink-0 shadow">
-                <span class="text-[9px] font-black uppercase leading-none">RANK</span>
-                <span id="rankNumLeft" class="font-mono-num text-base font-black leading-tight">1</span>
-              </div>
-              <div class="min-w-0">
-                <div id="rankTitleLeft" class="font-tactical font-bold text-sm text-white truncate">Recruit</div>
-                <div id="rankNextLeft" class="font-mono-num text-[10px] text-gray-400 truncate">Next: 80 shots</div>
-              </div>
-            </div>
-            <button id="btnViewAllRanks" type="button" class="px-2.5 py-2 lg:py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[10px] font-mono-num font-bold text-amber-300 uppercase shrink-0 cursor-pointer">
-              100 RANKS
-            </button>
-          </div>
-          <div class="mt-2 w-full h-2 rounded-full bg-black/60 overflow-hidden border border-white/10">
-            <div id="rankBarLeft" class="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
-          </div>
-        </div>
-
-        <!-- Live Leaderboard / Multiplayer Race Standings -->
-        <div class="glass-panel rounded-2xl p-3.5 lg:p-3 lg:flex-1 lg:min-h-0 flex flex-col justify-between overflow-visible lg:overflow-hidden">
-          <div class="flex items-center justify-between pb-1.5 border-b border-white/10 shrink-0">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <h2 id="lbPanelTitle" class="font-tactical text-xs font-bold uppercase tracking-wider text-gray-200">
-                Global Top 8 Leaderboard
-              </h2>
-            </div>
-            <span id="lbPanelTag" class="text-[10px] font-mono-num text-gray-400">CAREER</span>
-          </div>
-
-          <div id="lbRowsContainer" class="lg:flex-1 lg:min-h-0 flex flex-col justify-evenly gap-1.5 lg:gap-0 py-1.5 lg:py-1">
-            <!-- Dynamically rendered rows -->
-          </div>
         </div>
       </aside>
 
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- 3. MULTIPLAYER CHALLENGE CONFIGURATOR MODAL (SCROLLABLE ON MOBILE)    -->
-  <!-- ===================================================================== -->
-  <div id="mpConfigModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4">
-    <div class="my-auto glass-panel w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:p-7 border border-red-500/40 space-y-5">
+  <div id="ranksInspectorModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="glass-panel w-full max-w-2xl h-[82dvh] rounded-3xl p-5 flex flex-col border border-amber-500/30 my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+        <div>
+          <h3 class="font-tactical text-xl font-extrabold text-white">Kalashnikov Rank Ladder (1 – 100)</h3>
+          <p class="text-xs text-gray-400">From Rank 1: Recruit to Rank 100: Supreme Warlord of Kalashnikov</p>
+        </div>
+        <button id="btnCloseRanksModal" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">
+          Close
+        </button>
+      </div>
+      <div id="ranksScrollBody" class="flex-1 overflow-y-auto py-3 space-y-1.5 pr-1"></div>
+    </div>
+  </div>
+
+  <div id="mpConfigModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="glass-panel w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:p-7 border border-red-500/40 space-y-5 my-auto">
       <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
         <div>
           <span class="text-[11px] font-mono-num font-bold uppercase tracking-widest text-red-400">Multiplayer Arena Setup</span>
           <h3 class="font-tactical text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Configure Online Challenge</h3>
         </div>
-        <button id="btnCloseMpModal" type="button" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">
-          Close
-        </button>
+        <div class="flex items-center gap-2">
+          <a href="./index.html" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-gray-200 no-underline">Menu</a>
+          <button id="btnCloseMpModal" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">
+            Close
+          </button>
+        </div>
       </div>
 
-      <!-- Mode Selector: Target Race vs Time Attack -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button type="button" id="btnChooseTargetRace" class="p-4 rounded-2xl border-2 border-amber-400 bg-amber-500/15 text-left transition cursor-pointer">
           <div class="font-tactical text-xl font-extrabold text-amber-300">TARGET RACE</div>
@@ -610,9 +440,7 @@
         </button>
       </div>
 
-      <!-- Challenge Settings Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <!-- Target Shots -->
         <div class="p-4 rounded-2xl bg-black/45 border border-white/10 space-y-2">
           <label for="mpTargetInput" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300">Target Shots Goal</label>
           <input id="mpTargetInput" type="number" min="500" step="1000" value="20000" class="w-full px-3 py-2 rounded-xl bg-[#111622] border border-white/15 font-mono-num text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-400 select-text" />
@@ -624,7 +452,6 @@
           </div>
         </div>
 
-        <!-- Timer Duration -->
         <div class="p-4 rounded-2xl bg-black/45 border border-white/10 space-y-2">
           <label for="mpSecondsInput" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300">Timer (Seconds)</label>
           <input id="mpSecondsInput" type="number" min="5" max="3600" value="10" class="w-full px-3 py-2 rounded-xl bg-[#111622] border border-white/15 font-mono-num text-sm font-bold text-emerald-300 focus:outline-none focus:border-emerald-400 select-text" />
@@ -635,7 +462,6 @@
           </div>
         </div>
 
-        <!-- Rival Squad Size & Difficulty -->
         <div class="p-4 rounded-2xl bg-black/45 border border-white/10 space-y-2">
           <label for="mpRivalCountSelect" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300">Rival Squad Size</label>
           <select id="mpRivalCountSelect" class="w-full px-3 py-2 rounded-xl bg-[#111622] border border-white/15 text-xs font-bold text-white focus:outline-none focus:border-red-400">
@@ -652,20 +478,17 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
         <span class="text-xs text-gray-400">Recruit units &amp; weapon mods mid-match to outpace rivals!</span>
-        <button id="btnLaunchMpMatch" type="button" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-gray-950 font-tactical font-extrabold text-base tracking-wide shadow-lg cursor-pointer">
+        <button id="btnLaunchMpMatch" type="button" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-gray-950 font-tactical font-extrabold text-base tracking-wide shadow-lg cursor-pointer">
           START ARENA MATCH
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- 4. MULTIPLAYER END-OF-MATCH PODIUM MODAL (SCROLLABLE ON MOBILE)       -->
-  <!-- ===================================================================== -->
-  <div id="mpPodiumModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/85 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4">
-    <div class="my-auto glass-panel w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:p-8 border border-amber-400/45 text-center space-y-4">
+  <div id="mpPodiumModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="glass-panel w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:p-8 border border-amber-400/45 text-center space-y-4 my-auto">
       <div id="podiumBadge" class="inline-block px-3.5 py-1 rounded-full bg-amber-500 text-gray-950 font-mono-num text-xs font-black uppercase">
         MATCH FINISHED
       </div>
@@ -674,89 +497,23 @@
 
       <div id="podiumList" class="space-y-2 text-left pt-1"></div>
 
-      <div class="pt-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+      <div class="pt-3 flex flex-wrap items-center justify-center gap-2.5">
         <button id="btnRematch" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-sm cursor-pointer">
           Rematch
         </button>
         <button id="btnChangeModeAfterMatch" type="button" class="px-5 py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 font-bold text-sm cursor-pointer">
           New Challenge
         </button>
-        <button id="btnReturnSoloAfterMatch" type="button" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm cursor-pointer">
+        <a href="./einzelspieler.html" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm cursor-pointer no-underline">
           Singleplayer
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- 5. 100 RANKS INSPECTOR MODAL (SCROLLABLE ON MOBILE)                   -->
-  <!-- ===================================================================== -->
-  <div id="ranksInspectorModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4">
-    <div class="my-auto glass-panel w-full max-w-2xl h-[85dvh] max-h-[92dvh] rounded-3xl p-4 sm:p-5 flex flex-col border border-amber-500/30">
-      <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0 gap-2">
-        <div>
-          <h3 class="font-tactical text-xl font-extrabold text-white">Kalashnikov Rank Ladder (1 – 100)</h3>
-          <p class="text-xs text-gray-400">From Rank 1: Recruit to Rank 100: Supreme Warlord of Kalashnikov</p>
-        </div>
-        <button id="btnCloseRanksModal" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer shrink-0">
-          Close
-        </button>
-      </div>
-      <div id="ranksScrollBody" class="flex-1 overflow-y-auto py-3 space-y-1.5 pr-1"></div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- 6. PRESTIGE / GOLD-AK PROMOTION MODAL (SCROLLABLE ON MOBILE)          -->
-  <!-- ===================================================================== -->
-  <div id="prestigeModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4">
-    <div class="my-auto glass-panel w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:p-6 border border-purple-500/40 space-y-4">
-      <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <div>
-          <span class="text-[11px] font-mono-num font-bold uppercase tracking-widest text-purple-400">Kalashnikov Ascendancy</span>
-          <h3 class="font-tactical text-2xl font-extrabold text-white">Prestige Medal System</h3>
-        </div>
-        <button id="btnClosePrestigeModal" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">
-          Close
-        </button>
-      </div>
-      <p class="text-xs text-gray-300 leading-relaxed">
-        Reset your current shots, squad units, clickers, and weapon mods to earn <span class="text-purple-300 font-bold">Prestige Medals</span>. Every medal grants <span class="text-emerald-400 font-bold">+25% permanent production &amp; click power</span>.
-      </p>
-      <div class="grid grid-cols-2 gap-3 text-xs font-mono-num">
-        <div class="p-3 rounded-xl bg-black/40 border border-white/10">
-          <div class="text-gray-400">CURRENT MEDALS</div>
-          <div id="prestigeCurrentMedals" class="text-lg font-extrabold text-purple-300 mt-0.5">0</div>
-        </div>
-        <div class="p-3 rounded-xl bg-black/40 border border-white/10">
-          <div class="text-gray-400">CLAIMABLE ON RESET</div>
-          <div id="prestigeClaimableMedals" class="text-lg font-extrabold text-emerald-400 mt-0.5">+0</div>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <span id="prestigeBonusPreview" class="text-xs font-mono-num text-amber-300">Active Multiplier: 1.00x</span>
-        <button id="btnConfirmPrestige" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-amber-500 text-gray-950 font-tactical font-extrabold text-sm cursor-pointer">
-          ASCEND &amp; CLAIM MEDALS
-        </button>
+        </a>
       </div>
     </div>
   </div>
 
   <script>
-    /**
-     * AK CLICKER — MOBILE-SCROLLABLE & WIDESCREEN TACTICAL EDITION
-     * - Mobile/Tablet (<1024px): Smooth vertical scrolling layout with touch-friendly store cards
-     * - Desktop (>=1024px): Full-viewport 3-column tactical HUD
-     * - Fullscreen Toggle (requestFullscreen / exitFullscreen)
-     * - 20 Cookie-Clicker-Style Units/Squad Generators with custom SVG icons & 1.15x scaling
-     * - 10 Stackable Clicker Modules + 10 Permanent Weapon Mods
-     * - 100 Ranks + Live Leaderboard + Configurable Multiplayer Arena
-     * - 60FPS Brass Shell Casing & Muzzle Spark Particle Canvas + Procedural WebAudio Synth
-     */
+    const PAGE_MODE = 'multiplayer';
 
-    // =========================================================================
-    // 1. NUMBER & CLOCK FORMATTING
-    // =========================================================================
     const COMPACT_UNITS = [
       { v: 1e24, s: 'Quadr' },
       { v: 1e21, s: 'Trill' },
@@ -818,18 +575,13 @@
       }, 2100);
     }
 
-    // =========================================================================
-    // 2. FULLSCREEN API CONTROLLER
-    // =========================================================================
     function syncFullscreenUI() {
       const isFs = Boolean(document.fullscreenElement);
       const label = document.getElementById('fsButtonLabel');
-      const titleBtn = document.getElementById('btnTitleFullscreen');
       const enterIcon = document.getElementById('fsEnterIcon');
       const exitIcon = document.getElementById('fsExitIcon');
 
       if (label) label.textContent = isFs ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
-      if (titleBtn) titleBtn.textContent = isFs ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
       if (enterIcon && exitIcon) {
         enterIcon.classList.toggle('hidden', isFs);
         exitIcon.classList.toggle('hidden', !isFs);
@@ -851,9 +603,6 @@
 
     document.addEventListener('fullscreenchange', syncFullscreenUI);
 
-    // =========================================================================
-    // 3. PROCEDURAL WEB AUDIO API SOUND SYNTHESIZER
-    // =========================================================================
     class TacticalAudio {
       constructor() {
         this.enabled = true;
@@ -914,7 +663,6 @@
             noise.stop(now + 0.095);
           }
 
-          // Subtle brass casing clink
           const clink = ctx.createOscillator();
           const cGain = ctx.createGain();
           clink.type = 'sine';
@@ -970,28 +718,13 @@
 
     const sfx = new TacticalAudio();
 
-    // =========================================================================
-    // 4. 60FPS PARTICLE CANVAS (BRASS CASINGS, SPARKS, SHOCKWAVES & SMOKE)
-    // =========================================================================
     const fxCanvas = document.getElementById('fxCanvas');
     const fxCtx = fxCanvas.getContext('2d');
     const particles = [];
 
-    const titleCanvas = document.getElementById('titleBgCanvas');
-    const titleCtx = titleCanvas.getContext('2d');
-    const titleCasings = Array.from({ length: 24 }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      vy: 25 + Math.random() * 45,
-      rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 3
-    }));
-
     function resizeCanvases() {
       fxCanvas.width = window.innerWidth;
       fxCanvas.height = window.innerHeight;
-      titleCanvas.width = window.innerWidth;
-      titleCanvas.height = window.innerHeight;
     }
     window.addEventListener('resize', resizeCanvases);
     resizeCanvases();
@@ -1015,7 +748,6 @@
         });
       }
 
-      // Shockwave ring at muzzle
       particles.push({
         kind: 'ring',
         x: muzzleX,
@@ -1027,7 +759,6 @@
         decay: 4.5
       });
 
-      // Glowing sparks
       const baseSparks = isCrit ? 12 : 6;
       const sparkCount = pMode === 'ultra' ? baseSparks * 2 : baseSparks;
       for (let i = 0; i < sparkCount; i++) {
@@ -1045,7 +776,6 @@
         });
       }
 
-      // Muzzle smoke puff
       particles.push({
         kind: 'smoke',
         x: muzzleX + 8,
@@ -1064,25 +794,6 @@
     }
 
     function renderCanvases(dt) {
-      // Title background subtle brass rain if visible
-      if (!document.getElementById('startOverlay').classList.contains('hidden')) {
-        titleCtx.clearRect(0, 0, titleCanvas.width, titleCanvas.height);
-        for (const c of titleCasings) {
-          c.y += c.vy * dt;
-          c.rot += c.vRot * dt;
-          if (c.y > titleCanvas.height + 20) {
-            c.y = -20;
-            c.x = Math.random() * titleCanvas.width;
-          }
-          titleCtx.save();
-          titleCtx.translate(c.x, c.y);
-          titleCtx.rotate(c.rot);
-          titleCtx.fillStyle = 'rgba(245, 158, 11, 0.25)';
-          titleCtx.fillRect(-7, -2.5, 14, 5);
-          titleCtx.restore();
-        }
-      }
-
       fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
@@ -1144,9 +855,6 @@
       }
     }
 
-    // =========================================================================
-    // 5. 100 RANKS SYSTEM (RANK 1: RECRUIT -> RANK 100: SUPREME WARLORD)
-    // =========================================================================
     const BASE_RANKS = [
       'Recruit', 'Private', 'Private First Class', 'Specialist', 'Corporal',
       'Sergeant', 'Staff Sergeant', 'Sergeant First Class', 'Master Sergeant', 'First Sergeant',
@@ -1168,7 +876,6 @@
       if (rank === 2) return 1000;
       if (rank === 3) return 10000;
       if (rank === 4) return 50000;
-      // Steep multi-week grind curve: reaches ~250+ Trillion at Rank 100
       return Math.floor(50000 * Math.pow(1.255, rank - 4));
     }
 
@@ -1189,9 +896,6 @@
       return { rank, title: getRankName(rank), curMin, nextMin, pct };
     }
 
-    // =========================================================================
-    // 6. COOKIE CLICKER-STYLE UNITS (20 DISTINCT GENERATORS) & WEAPON MODS
-    // =========================================================================
     const UNIT_SVG_ICONS = {
       finger: '<svg viewBox="0 0 24 24" class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11V6a2 2 0 1 1 4 0v5m0-3a2 2 0 1 1 4 0v3m0-2a2 2 0 1 1 4 0v5a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L5 14a2 2 0 0 1 3-2.5L9 13"/></svg>',
       instructor: '<svg viewBox="0 0 24 24" class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/><path d="M8 6h8"/></svg>',
@@ -1232,7 +936,6 @@
       { id: 'eternal_ak_core', name: 'Eternal Kalashnikov Core', icon: 'singularity', baseCost: 45000000000000000, baseSps: 680000000000000, flavor: 'Boundless ballistic force woven into spacetime itself.' }
     ];
 
-    // Dedicated Clicker Modules (10 stackable clickers)
     const CLICKER_MODULES = [
       { id: 'finger_warmer', name: 'Finger Warmer', kind: 'clicker', baseCost: 45, clickBonus: 2, desc: 'Keeps your trigger finger limber (+2 shots/click per level).' },
       { id: 'twin_finger_clicker', name: 'Twin-Finger Clicker', kind: 'clicker', baseCost: 320, clickBonus: 18, desc: 'Alternating dual-finger cadence (+18 shots/click per level).' },
@@ -1246,73 +949,19 @@
       { id: 'omega_clicker', name: 'Omega Clicker', kind: 'clicker', baseCost: 42000000000, clickBonus: 2900000000, desc: 'Ultimate click amplifier (+2.9B/click).' }
     ];
 
-    // Cookie Clicker-Style Permanent Weapon Mods & Synergies
     const WEAPON_MODS = [
-      {
-        id: 'ext_mag_45',
-        name: 'Extended 45-Rd Mag',
-        cost: 120,
-        desc: '2x Click Power for rapid manual bursts.'
-      },
-      {
-        id: 'heavy_chrome_barrel',
-        name: 'Heavy Chrome Barrel',
-        cost: 600,
-        desc: 'Doubles Trigger Finger & Gun Range Instructor output.'
-      },
-      {
-        id: 'drum_mag_75',
-        name: '75-Rd Drum Magazine',
-        cost: 3500,
-        desc: '2x Click Power & +15% global SPS.'
-      },
-      {
-        id: 'red_dot_sight',
-        name: 'Red Dot Holographic Sight',
-        cost: 15000,
-        desc: 'Unlocks Tactical Optic, +10% Crit Chance & 5x Crit damage.'
-      },
-      {
-        id: 'hair_trigger_mod',
-        name: 'Hair Trigger Mod',
-        cost: 75000,
-        desc: 'Adds +1% of your total SPS directly to every single click!'
-      },
-      {
-        id: 'armor_piercing',
-        name: 'Armor-Piercing Rounds',
-        cost: 450000,
-        desc: '2x Global SPS across all squad units.'
-      },
-      {
-        id: 'muzzle_compensator',
-        name: 'CNC Recoil Compensator',
-        cost: 2800000,
-        desc: '3x Click Power & +1% extra SPS added to every click.'
-      },
-      {
-        id: 'gold_receiver',
-        name: 'Gold-Plated Receiver',
-        cost: 25000000,
-        desc: 'Equips Solid Gold AK Receiver! 3x Click Power & 1.5x Global SPS.'
-      },
-      {
-        id: 'depleted_uranium',
-        name: 'Depleted Uranium Cores',
-        cost: 350000000,
-        desc: '3x Global SPS for heavy ordnance.'
-      },
-      {
-        id: 'diamond_kalashnikov',
-        name: 'Diamond Kalashnikov',
-        cost: 5000000000,
-        desc: '5x ALL Shot Output (Clicks & Squad Units).'
-      }
+      { id: 'ext_mag_45', name: 'Extended 45-Rd Mag', cost: 120, desc: '2x Click Power for rapid manual bursts.' },
+      { id: 'heavy_chrome_barrel', name: 'Heavy Chrome Barrel', cost: 600, desc: 'Doubles Trigger Finger & Gun Range Instructor output.' },
+      { id: 'drum_mag_75', name: '75-Rd Drum Magazine', cost: 3500, desc: '2x Click Power & +15% global SPS.' },
+      { id: 'red_dot_sight', name: 'Red Dot Holographic Sight', cost: 15000, desc: 'Unlocks Tactical Optic, +10% Crit Chance & 5x Crit damage.' },
+      { id: 'hair_trigger_mod', name: 'Hair Trigger Mod', cost: 75000, desc: 'Adds +1% of your total SPS directly to every single click!' },
+      { id: 'armor_piercing', name: 'Armor-Piercing Rounds', cost: 450000, desc: '2x Global SPS across all squad units.' },
+      { id: 'muzzle_compensator', name: 'CNC Recoil Compensator', cost: 2800000, desc: '3x Click Power & +1% extra SPS added to every click.' },
+      { id: 'gold_receiver', name: 'Gold-Plated Receiver', cost: 25000000, desc: 'Equips Solid Gold AK Receiver! 3x Click Power & 1.5x Global SPS.' },
+      { id: 'depleted_uranium', name: 'Depleted Uranium Cores', cost: 350000000, desc: '3x Global SPS for heavy ordnance.' },
+      { id: 'diamond_kalashnikov', name: 'Diamond Kalashnikov', cost: 5000000000, desc: '5x ALL Shot Output (Clicks & Squad Units).' }
     ];
 
-    // =========================================================================
-    // 7. STATE, MATH HELPERS, SAVE PERSISTENCE & RIFLE VISUAL MODS
-    // =========================================================================
     function createBlankUnitsMap() {
       const map = {};
       SQUAD_UNITS.forEach(u => { map[u.id] = 0; });
@@ -1365,7 +1014,7 @@
     };
 
     const uiState = {
-      inMultiplayer: false,
+      inMultiplayer: PAGE_MODE === 'multiplayer',
       storeTab: 'units',
       modsSubView: 'clickers',
       buyQty: '1',
@@ -1434,7 +1083,6 @@
       if (session.mods?.gold_receiver) spc *= 3;
       if (session.mods?.diamond_kalashnikov) spc *= 5;
 
-      // Hair Trigger & Compensator synergy with SPS
       let spsShare = 0;
       if (session.mods?.hair_trigger_mod) spsShare += 0.01;
       if (session.mods?.muzzle_compensator) spsShare += 0.01;
@@ -1552,9 +1200,6 @@
       } catch (_) {}
     }
 
-    // =========================================================================
-    // 8. STORE RENDERING (UNITS, CLICKERS & MODS, OPTIONS — TOUCH-FRIENDLY)
-    // =========================================================================
     function renderOptionsTab(listEl, pageBtnsEl, hintEl) {
       hintEl.textContent = 'System & Gameplay Options';
       const opt = soloState.options;
@@ -1626,7 +1271,7 @@
 
       rows.forEach(item => {
         const card = document.createElement('div');
-        card.className = 'w-full px-3.5 py-2.5 lg:py-2 rounded-xl border border-white/10 bg-white/[0.035] flex items-center justify-between gap-2';
+        card.className = 'w-full px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.035] flex items-center justify-between gap-2';
         card.innerHTML = `
           <div class="min-w-0">
             <div class="font-bold text-xs text-white truncate">${item.title}</div>
@@ -1634,7 +1279,7 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-mono-num text-[10px] font-bold text-amber-300">${item.valueLabel}</span>
-            <button type="button" class="px-3 py-1.5 lg:py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 font-mono-num text-[10px] font-extrabold text-amber-200 cursor-pointer">
+            <button type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 font-mono-num text-[10px] font-extrabold text-amber-200 cursor-pointer">
               ${item.actionLabel}
             </button>
           </div>
@@ -1646,7 +1291,7 @@
       const exportBtn = document.createElement('button');
       exportBtn.type = 'button';
       exportBtn.textContent = 'COPY SAVE CODE';
-      exportBtn.className = 'px-3 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer';
+      exportBtn.className = 'px-3 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer';
       exportBtn.addEventListener('click', () => {
         saveCareer();
         const b64 = btoa(unescape(encodeURIComponent(JSON.stringify({
@@ -1676,40 +1321,33 @@
       listEl.innerHTML = '';
       pageBtnsEl.innerHTML = '';
 
-      const ownedModsCount = Object.keys(session.mods).filter(k => session.mods[k]).length;
-      const ownedClickersCount = Object.values(session.clickers || {}).reduce((a, b) => a + b, 0);
-      const modsCounterEl = document.getElementById('modsOwnedCounter');
-      if (modsCounterEl) {
-        modsCounterEl.textContent = `${ownedClickersCount}K / ${ownedModsCount}M`;
-      }
-
       const tabUnits = document.getElementById('tabUnitsBtn');
       const tabMods = document.getElementById('tabModsBtn');
       const tabOptions = document.getElementById('tabOptionsBtn');
       const buyQtyGroup = document.getElementById('buyQtyGroup');
       if (!tabUnits || !tabMods || !tabOptions || !buyQtyGroup) return;
 
-      tabUnits.className = 'py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer';
-      tabMods.className = 'py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer';
-      tabOptions.className = 'py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer';
+      tabUnits.className = 'py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer';
+      tabMods.className = 'py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer';
+      tabOptions.className = 'py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition text-gray-300 hover:text-white cursor-pointer';
 
       if (uiState.storeTab === 'options') {
-        tabOptions.className = 'py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer';
+        tabOptions.className = 'py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer';
         buyQtyGroup.classList.add('hidden');
         renderOptionsTab(listEl, pageBtnsEl, hintEl);
         return;
       }
 
       if (uiState.storeTab === 'units') {
-        tabUnits.className = 'py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer';
+        tabUnits.className = 'py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer';
         buyQtyGroup.classList.remove('hidden');
-        hintEl.textContent = '1.15x Cookie-Style Scaling';
+        hintEl.textContent = '1.15x Scaling';
 
         document.querySelectorAll('.qty-btn').forEach(btn => {
           const active = btn.dataset.qty === uiState.buyQty;
           btn.className = active
-            ? 'qty-btn flex-1 sm:flex-initial px-3 lg:px-2 py-1.5 lg:py-1 rounded-lg text-[11px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer'
-            : 'qty-btn flex-1 sm:flex-initial px-3 lg:px-2 py-1.5 lg:py-1 rounded-lg text-[11px] font-mono-num font-bold text-gray-300 hover:text-white cursor-pointer';
+            ? 'qty-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer'
+            : 'qty-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-bold text-gray-300 hover:text-white cursor-pointer';
         });
 
         const pageLabels = ['TIER I (1-5)', 'TIER II (6-10)', 'TIER III (11-15)', 'TIER IV (16-20)'];
@@ -1718,8 +1356,8 @@
           b.type = 'button';
           b.textContent = lbl;
           b.className = uiState.unitPage === idx
-            ? 'px-2.5 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-amber-500/25 text-amber-300 border border-amber-500/45 cursor-pointer'
-            : 'px-2.5 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-white/5 hover:bg-white/10 text-gray-400 cursor-pointer';
+            ? 'px-2.5 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-amber-500/25 text-amber-300 border border-amber-500/45 cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-white/5 hover:bg-white/10 text-gray-400 cursor-pointer';
           b.addEventListener('click', () => {
             uiState.unitPage = idx;
             renderStore();
@@ -1752,7 +1390,7 @@
           const card = document.createElement('button');
           card.type = 'button';
           card.disabled = !canAfford;
-          card.className = `w-full px-3.5 py-2.5 lg:px-3 lg:py-2 rounded-xl border text-left transition flex items-center justify-between gap-2.5 ${
+          card.className = `w-full px-3 py-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2.5 ${
             canAfford
               ? 'bg-white/[0.045] hover:bg-amber-500/15 border-amber-400/30 cursor-pointer'
               : 'bg-black/30 border-white/5 opacity-55 cursor-not-allowed'
@@ -1760,7 +1398,7 @@
 
           card.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-10 h-10 lg:w-9 lg:h-9 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0">
+              <div class="w-9 h-9 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0">
                 ${UNIT_SVG_ICONS[unit.icon] || ''}
               </div>
               <div class="min-w-0">
@@ -1786,17 +1424,16 @@
           listEl.appendChild(card);
         });
       } else {
-        // CLICKERS & WEAPON MODS TAB
-        tabMods.className = 'py-2 lg:py-1.5 px-2 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer';
+        tabMods.className = 'py-2 px-1.5 rounded-lg text-[11px] font-tactical font-bold tracking-wide uppercase transition bg-amber-500 text-gray-950 cursor-pointer';
         buyQtyGroup.classList.toggle('hidden', uiState.modsSubView !== 'clickers');
-        hintEl.textContent = uiState.modsSubView === 'clickers' ? 'Clicker Modules (1.18x)' : 'Permanent Weapon Mods';
+        hintEl.textContent = uiState.modsSubView === 'clickers' ? 'Clickers (1.18x)' : 'Weapon Mods';
 
         const subClickersBtn = document.createElement('button');
         subClickersBtn.type = 'button';
         subClickersBtn.textContent = 'CLICKERS (10)';
         subClickersBtn.className = uiState.modsSubView === 'clickers'
-          ? 'px-2.5 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer'
-          : 'px-2.5 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-white/10 text-gray-300 cursor-pointer';
+          ? 'px-2.5 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer'
+          : 'px-2.5 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-white/10 text-gray-300 cursor-pointer';
         subClickersBtn.addEventListener('click', () => {
           uiState.modsSubView = 'clickers';
           renderStore();
@@ -1806,8 +1443,8 @@
         subModsBtn.type = 'button';
         subModsBtn.textContent = 'MODS (10)';
         subModsBtn.className = uiState.modsSubView === 'weapon_mods'
-          ? 'px-2.5 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer'
-          : 'px-2.5 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-white/10 text-gray-300 cursor-pointer';
+          ? 'px-2.5 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-amber-500 text-gray-950 cursor-pointer'
+          : 'px-2.5 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-white/10 text-gray-300 cursor-pointer';
         subModsBtn.addEventListener('click', () => {
           uiState.modsSubView = 'weapon_mods';
           renderStore();
@@ -1818,8 +1455,8 @@
 
         const pageToggleBtn = document.createElement('button');
         pageToggleBtn.type = 'button';
-        pageToggleBtn.textContent = uiState.modPage === 0 ? 'PAGE 1 (1-5)' : 'PAGE 2 (6-10)';
-        pageToggleBtn.className = 'px-2.5 py-1.5 lg:py-1 rounded-lg text-[10px] font-mono-num font-bold bg-white/10 text-amber-300 cursor-pointer';
+        pageToggleBtn.textContent = uiState.modPage === 0 ? '1 – 5' : '6 – 10';
+        pageToggleBtn.className = 'px-2.5 py-1.5 rounded-lg text-[10px] font-mono-num font-bold bg-white/10 text-amber-300 cursor-pointer';
         pageToggleBtn.addEventListener('click', () => {
           uiState.modPage = uiState.modPage === 0 ? 1 : 0;
           renderStore();
@@ -1840,7 +1477,7 @@
             const card = document.createElement('button');
             card.type = 'button';
             card.disabled = !canAfford;
-            card.className = `w-full px-3.5 py-2.5 lg:px-3 lg:py-2 rounded-xl border text-left transition flex items-center justify-between gap-2.5 ${
+            card.className = `w-full px-3 py-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2.5 ${
               canAfford
                 ? 'bg-white/[0.045] hover:bg-amber-500/15 border-amber-400/30 cursor-pointer'
                 : 'bg-black/30 border-white/5 opacity-55 cursor-not-allowed'
@@ -1869,7 +1506,7 @@
             listEl.appendChild(card);
           });
         } else {
-          const pageStart = uiState.modPage * 5;
+          const pageStart = (uiState.modPage === 1 ? 1 : 0) * 5;
           const slice = WEAPON_MODS.slice(pageStart, pageStart + 5);
           slice.forEach(mod => {
             const isOwned = Boolean(session.mods[mod.id]);
@@ -1878,6 +1515,605 @@
             const card = document.createElement('button');
             card.type = 'button';
             card.disabled = isOwned || !canAfford;
-            card.className = `w-full px-3.5 py-2.5 lg:px-3 lg:py-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2.5 ${
+            card.className = `w-full px-3 py-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2.5 ${
               isOwned
-                ? 'bg-emerald-500/15 border-emerald-500/40 te
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 cursor-default'
+                : canAfford
+                  ? 'bg-white/[0.045] hover:bg-amber-500/15 border-amber-400/35 cursor-pointer'
+                  : 'bg-black/30 border-white/5 opacity-55 cursor-not-allowed'
+            }`;
+
+            card.innerHTML = `
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-xs sm:text-sm text-white truncate">${mod.name}</span>
+                  ${isOwned ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500 text-gray-950 font-mono-num text-[9px] font-black uppercase">INSTALLED</span>' : ''}
+                </div>
+                <p class="text-[11px] text-gray-300 truncate mt-0.5">${mod.desc}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-mono-num text-xs sm:text-sm font-extrabold ${isOwned ? 'text-emerald-400' : canAfford ? 'text-amber-300' : 'text-gray-400'}">
+                  ${isOwned ? 'OWNED' : fmtNum(mod.cost)}
+                </div>
+                <div class="text-[10px] font-mono-num uppercase text-gray-400">${isOwned ? 'ACTIVE' : 'INSTALL'}</div>
+              </div>
+            `;
+
+            card.addEventListener('click', () => buyWeaponMod(mod.id));
+            listEl.appendChild(card);
+          });
+        }
+      }
+    }
+
+    function buySquadUnit(unitId) {
+      const unit = SQUAD_UNITS.find(u => u.id === unitId);
+      if (!unit) return;
+      const session = getSession();
+      const owned = session.units[unitId] || 0;
+
+      let qty = 1;
+      let cost = 0;
+      if (uiState.buyQty === 'max') {
+        const info = getMaxUnitsAffordable(unit, owned, session.shots);
+        if (info.count <= 0) {
+          showToast('Not enough shots!', 'red');
+          return;
+        }
+        qty = info.count;
+        cost = info.cost;
+      } else {
+        qty = Number(uiState.buyQty);
+        cost = getUnitCostForQty(unit, owned, qty);
+        if (session.shots < cost) {
+          showToast('Not enough shots!', 'red');
+          return;
+        }
+      }
+
+      session.shots -= cost;
+      session.units[unitId] = owned + qty;
+      sfx.playBuy();
+      if (!uiState.inMultiplayer) saveCareer();
+      refreshAllUI();
+    }
+
+    function buyWeaponMod(modId) {
+      const mod = WEAPON_MODS.find(m => m.id === modId);
+      if (!mod) return;
+      const session = getSession();
+      if (session.mods[modId]) return;
+      if (session.shots < mod.cost) {
+        showToast('Not enough shots for this mod!', 'red');
+        return;
+      }
+
+      session.shots -= mod.cost;
+      session.mods[modId] = true;
+      sfx.playBuy();
+      syncRifleVisualMods();
+      if (!uiState.inMultiplayer) saveCareer();
+      showToast(`Installed: ${mod.name}!`, 'green');
+      refreshAllUI();
+    }
+
+    function spawnFloatingDamage(x, y, text, isCrit) {
+      const el = document.createElement('div');
+      el.className = `floating-shot-num ${isCrit ? 'text-base sm:text-xl text-red-400' : 'text-sm sm:text-lg text-amber-300'}`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.textShadow = isCrit
+        ? '0 2px 12px rgba(0,0,0,0.95), 0 0 16px rgba(239,68,68,0.85)'
+        : '0 2px 10px rgba(0,0,0,0.95), 0 0 14px rgba(245,158,11,0.55)';
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 750);
+    }
+
+    let lastKnownRank = 1;
+
+    function fireAK47(clientX, clientY) {
+      if (uiState.inMultiplayer && (!mpState.active || mpState.finished)) return;
+
+      const session = getSession();
+      const baseClick = calcShotsPerClick(session);
+      const crit = getCritStats(session);
+      const isCrit = Math.random() < crit.chance;
+      const gain = isCrit ? baseClick * crit.mult : baseClick;
+
+      session.shots += gain;
+      session.lifetimeShots += gain;
+      session.totalClicks += 1;
+      if (isCrit) session.critHits += 1;
+
+      const rig = document.getElementById('akRifleRig');
+      rig.classList.remove('animate-kickback');
+      void rig.offsetWidth;
+      rig.classList.add('animate-kickback');
+
+      const flash = document.getElementById('akMuzzleFlash');
+      flash.classList.remove('hidden', 'animate-muzzle');
+      void flash.offsetWidth;
+      flash.classList.add('animate-muzzle');
+
+      const rect = rig.getBoundingClientRect();
+      const ejectX = rect.left + rect.width * 0.42;
+      const ejectY = rect.top + rect.height * 0.45;
+      const muzzleX = rect.left + rect.width * 0.96;
+      const muzzleY = rect.top + rect.height * 0.44;
+      spawnBallisticParticles(ejectX, ejectY, muzzleX, muzzleY, isCrit);
+
+      const popX = clientX || (rect.left + rect.width * 0.52);
+      const popY = clientY || (rect.top + rect.height * 0.36);
+      const label = isCrit ? `CRIT! +${fmtNum(gain)}` : `+${fmtNum(gain)}`;
+      spawnFloatingDamage(popX + (Math.random() * 34 - 17), popY - 12, label, isCrit);
+
+      sfx.playShot(isCrit);
+      refreshTelemetryAndCounters();
+    }
+
+    const CAREER_RIVALS = [
+      { name: 'Kalashnikov_99', shots: 280000000 },
+      { name: 'IronWolf',       shots: 94000000 },
+      { name: 'ViperAK',        shots: 32000000 },
+      { name: 'RedStarOps',     shots: 9500000 },
+      { name: 'Ghost762',       shots: 2400000 },
+      { name: 'TundraFox',      shots: 520000 },
+      { name: 'RookieOne',      shots: 18500 }
+    ];
+
+    const ARENA_RIVAL_NAMES = [
+      'Kovacs_74', 'IronWolf', 'ViperAK', 'RedStarOps',
+      'Ghost762', 'TundraFox', 'AlphaStrike'
+    ];
+
+    function renderLeaderboard() {
+      const box = document.getElementById('lbRowsContainer');
+      const titleEl = document.getElementById('lbPanelTitle');
+      const tagEl = document.getElementById('lbPanelTag');
+      if (!box) return;
+      box.innerHTML = '';
+
+      let entries = [];
+      if (uiState.inMultiplayer) {
+        titleEl.textContent = 'Live Arena Standings';
+        tagEl.textContent = 'ONLINE';
+        entries = [
+          { name: `${soloState.callsign} (YOU)`, shots: mpState.shots, isPlayer: true },
+          ...mpState.rivals.map(r => ({ name: r.name, shots: r.shots, isPlayer: false }))
+        ];
+      } else {
+        titleEl.textContent = 'Global Top 8 Leaderboard';
+        tagEl.textContent = 'CAREER';
+        entries = [
+          { name: `${soloState.callsign} (YOU)`, shots: soloState.lifetimeShots, isPlayer: true },
+          ...CAREER_RIVALS.map(r => ({ name: r.name, shots: r.shots, isPlayer: false }))
+        ];
+      }
+
+      entries.sort((a, b) => b.shots - a.shots);
+      entries.slice(0, 8).forEach((row, idx) => {
+        const rank = idx + 1;
+        const div = document.createElement('div');
+        div.className = `px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs ${
+          row.isPlayer
+            ? 'bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold'
+            : 'bg-white/[0.025] text-gray-300'
+        }`;
+        const medalColor = rank === 1 ? 'text-amber-400' : rank === 2 ? 'text-gray-200' : rank === 3 ? 'text-amber-600' : 'text-gray-500';
+        div.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono-num font-black w-5 shrink-0 ${medalColor}">#${rank}</span>
+            <span class="truncate">${row.name}</span>
+          </div>
+          <span class="font-mono-num font-bold shrink-0 ml-2 ${row.isPlayer ? 'text-amber-300' : 'text-emerald-400/90'}">
+            ${fmtNum(row.shots)}
+          </span>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function startMultiplayerMatch() {
+      const targetVal = Math.max(500, Number(document.getElementById('mpTargetInput').value) || 20000);
+      const secVal = Math.max(5, Number(document.getElementById('mpSecondsInput').value) || 10);
+      const rivalCount = Number(document.getElementById('mpRivalCountSelect').value) || 5;
+      const pace = document.getElementById('mpPaceSelect').value;
+
+      mpState.active = true;
+      mpState.finished = false;
+      mpState.targetShots = targetVal;
+      mpState.durationSec = secVal;
+      mpState.remainingSec = secVal;
+      mpState.rivalCount = rivalCount;
+      mpState.pace = pace;
+      mpState.shots = 0;
+      mpState.lifetimeShots = 0;
+      mpState.totalClicks = 0;
+      mpState.critHits = 0;
+      mpState.units = createBlankUnitsMap();
+      mpState.clickers = createBlankClickersMap();
+      mpState.mods = {};
+
+      const paceMult = pace === 'casual' ? 0.65 : pace === 'warlord' ? 1.55 : 1.0;
+      const baseRate = mpState.mode === 'race'
+        ? (targetVal / Math.max(8, Math.min(secVal, 45))) * 0.72 * paceMult
+        : (secVal <= 15 ? 480 : secVal <= 90 ? 2200 : 18000) * paceMult;
+
+      mpState.rivals = ARENA_RIVAL_NAMES.slice(0, rivalCount).map((name, i) => ({
+        name,
+        shots: 0,
+        sps: baseRate * (0.64 + (i % 4) * 0.16 + Math.random() * 0.2),
+        surgeTimer: 1.4 + Math.random() * 2.2
+      }));
+
+      uiState.inMultiplayer = true;
+      document.getElementById('mpConfigModal')?.classList.add('hidden');
+      document.getElementById('mpPodiumModal')?.classList.add('hidden');
+
+      const badge = document.getElementById('hudModeBadge');
+      if (badge) {
+        badge.textContent = 'ARENA';
+        badge.className = 'px-2 py-0.5 rounded bg-red-500/25 text-red-300 font-mono-num text-[10px] font-bold';
+      }
+
+      const strip = document.getElementById('mpMatchStrip');
+      if (strip) {
+        strip.classList.remove('hidden');
+        document.getElementById('mpStripRule').textContent = mpState.mode === 'race'
+          ? `TARGET RACE: ${fmtNum(mpState.targetShots)} SHOTS`
+          : `TIME ATTACK: ${fmtClock(mpState.durationSec)}`;
+      }
+
+      syncRifleVisualMods();
+      refreshAllUI();
+      showToast('Multiplayer Arena Match Started!', 'green');
+    }
+
+    function concludeMultiplayerMatch(reasonText) {
+      if (mpState.finished) return;
+      mpState.finished = true;
+      mpState.active = false;
+
+      const standings = [
+        { name: `${soloState.callsign} (YOU)`, shots: mpState.shots, isPlayer: true },
+        ...mpState.rivals.map(r => ({ name: r.name, shots: r.shots, isPlayer: false }))
+      ].sort((a, b) => b.shots - a.shots);
+
+      const pos = standings.findIndex(s => s.isPlayer) + 1;
+      const isWin = pos === 1;
+
+      soloState.lifetimeShots += Math.floor(mpState.shots * 0.5);
+      saveCareer();
+
+      document.getElementById('podiumBadge').textContent = isWin ? '1ST PLACE VICTORY' : `FINISHED #${pos} OF ${standings.length}`;
+      document.getElementById('podiumHeadline').textContent = isWin
+        ? `${soloState.callsign} Wins the Match!`
+        : `${standings[0].name} Won First Place!`;
+      document.getElementById('podiumSubtext').textContent =
+        `${reasonText} • Your Match Score: ${fmtNum(mpState.shots)} shots (+50% credited to Career Rank).`;
+
+      const listEl = document.getElementById('podiumList');
+      listEl.innerHTML = '';
+      standings.slice(0, 5).forEach((s, idx) => {
+        const row = document.createElement('div');
+        row.className = `px-3.5 py-2 rounded-xl border flex items-center justify-between text-xs sm:text-sm ${
+          s.isPlayer ? 'bg-amber-500/20 border-amber-400/50 text-amber-200 font-bold' : 'bg-black/40 border-white/10 text-gray-200'
+        }`;
+        row.innerHTML = `
+          <span>#${idx + 1} ${s.name}</span>
+          <span class="font-mono-num font-bold text-emerald-400">${fmtNum(s.shots)} shots</span>
+        `;
+        listEl.appendChild(row);
+      });
+
+      document.getElementById('mpPodiumModal').classList.remove('hidden');
+    }
+
+    function refreshTelemetryAndCounters() {
+      const session = getSession();
+      const sps = calcTotalSps(session);
+      const spc = calcShotsPerClick(session);
+      const crit = getCritStats(session);
+      const rankInfo = computeRank(soloState.lifetimeShots);
+
+      document.getElementById('centerShotsDisplay').textContent = fmtNum(session.shots);
+      document.getElementById('centerSpsDisplay').textContent = fmtSpsRate(sps);
+      document.getElementById('centerSpcDisplay').textContent = fmtNum(spc);
+
+      document.getElementById('teleSps').textContent = `${fmtSpsRate(sps)}/s`;
+      document.getElementById('teleSpc').textContent = `+${fmtNum(spc)}`;
+      document.getElementById('teleClicks').textContent = fmtNum(session.totalClicks);
+      document.getElementById('teleCrit').textContent = `${Math.round(crit.chance * 100)}% (${crit.mult}x)`;
+
+      const pBadge = document.getElementById('hdrPrestigeMult');
+      if (pBadge) pBadge.textContent = `${getPrestigeMultiplier(session).toFixed(2)}x`;
+      if (rankInfo.rank > lastKnownRank) {
+        lastKnownRank = rankInfo.rank;
+        sfx.playRankUp();
+        showToast(`RANK UP! Rank ${rankInfo.rank}: ${rankInfo.title}`, 'green');
+      }
+
+      document.getElementById('hdrRankNum').textContent = String(rankInfo.rank);
+      document.getElementById('hdrRankTitle').textContent = rankInfo.title;
+      document.getElementById('hdrRankBar').style.width = `${rankInfo.pct.toFixed(1)}%`;
+
+      document.getElementById('rankNumLeft').textContent = String(rankInfo.rank);
+      document.getElementById('rankTitleLeft').textContent = rankInfo.title;
+      document.getElementById('rankBarLeft').style.width = `${rankInfo.pct.toFixed(1)}%`;
+      document.getElementById('rankNextLeft').textContent = rankInfo.rank >= 100
+        ? 'MAX RANK ACHIEVED'
+        : `Next: ${fmtNum(rankInfo.nextMin)} shots`;
+
+      if (uiState.inMultiplayer && mpState.active) {
+        document.getElementById('mpStripClock').textContent = fmtClock(mpState.remainingSec);
+        const all = [
+          { name: soloState.callsign, shots: mpState.shots },
+          ...mpState.rivals.map(r => ({ name: r.name, shots: r.shots }))
+        ].sort((a, b) => b.shots - a.shots);
+
+        const goal = mpState.mode === 'race' ? mpState.targetShots : Math.max(1, all[0].shots);
+        const pct = Math.min(100, (mpState.shots / goal) * 100);
+        document.getElementById('mpStripProgress').style.width = `${pct.toFixed(1)}%`;
+        document.getElementById('mpStripLeader').textContent = `Leader: ${all[0].name} (${fmtNum(all[0].shots)})`;
+      }
+    }
+
+    function refreshAllUI() {
+      refreshTelemetryAndCounters();
+      renderLeaderboard();
+      renderStore();
+    }
+
+    function openRanksInspector() {
+      const body = document.getElementById('ranksScrollBody');
+      body.innerHTML = '';
+      const curRank = computeRank(soloState.lifetimeShots).rank;
+
+      for (let r = 1; r <= 100; r++) {
+        const req = getRankThreshold(r);
+        const unlocked = soloState.lifetimeShots >= req;
+        const isCurrent = r === curRank;
+        const row = document.createElement('div');
+        row.className = `px-3.5 py-2 rounded-xl border flex items-center justify-between text-xs ${
+          isCurrent
+            ? 'bg-amber-500/20 border-amber-400 text-white font-bold'
+            : unlocked
+              ? 'bg-emerald-500/10 border-emerald-500/25 text-gray-200'
+              : 'bg-black/30 border-white/5 text-gray-500'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="font-mono-num font-black w-10">R${r}</span>
+            <span>${getRankName(r)}</span>
+            ${isCurrent ? '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-gray-950 text-[10px] font-black">CURRENT</span>' : ''}
+          </div>
+          <span class="font-mono-num">${fmtNum(req)} shots</span>
+        `;
+        body.appendChild(row);
+      }
+      document.getElementById('ranksInspectorModal').classList.remove('hidden');
+    }
+
+    let prevTimestamp = performance.now();
+    let storeRefreshAccum = 0;
+    let saveAccum = 0;
+    let clickAssistAccum = 0;
+
+    function mainGameLoop(now) {
+      const dt = Math.min(0.25, (now - prevTimestamp) / 1000);
+      prevTimestamp = now;
+
+      renderCanvases(dt);
+
+      const session = getSession();
+      const sps = calcTotalSps(session);
+      if (sps > 0 && (!uiState.inMultiplayer || (mpState.active && !mpState.finished))) {
+        const delta = sps * dt;
+        session.shots += delta;
+        session.lifetimeShots += delta;
+      }
+
+      if (uiState.inMultiplayer && mpState.active && !mpState.finished) {
+        mpState.remainingSec = Math.max(0, mpState.remainingSec - dt);
+        for (const rival of mpState.rivals) {
+          rival.surgeTimer -= dt;
+          const mult = rival.surgeTimer <= 0 ? 1.4 : 1.0;
+          if (rival.surgeTimer <= 0) {
+            rival.surgeTimer = 1.6 + Math.random() * 2.2;
+          }
+          rival.shots += rival.sps * mult * dt;
+        }
+
+        const topRival = mpState.rivals.reduce((best, r) => (r.shots > best.shots ? r : best), { name: '', shots: 0 });
+        if (mpState.mode === 'race') {
+          if (mpState.shots >= mpState.targetShots) {
+            concludeMultiplayerMatch(`You hit the ${fmtNum(mpState.targetShots)} shot goal first!`);
+          } else if (topRival.shots >= mpState.targetShots) {
+            concludeMultiplayerMatch(`${topRival.name} hit the ${fmtNum(mpState.targetShots)} shot goal first!`);
+          } else if (mpState.remainingSec <= 0) {
+            concludeMultiplayerMatch('Time expired in Target Race!');
+          }
+        } else if (mpState.remainingSec <= 0) {
+          concludeMultiplayerMatch('Time attack timer finished!');
+        }
+      }
+
+      if (soloState.options?.clickAssist && (!uiState.inMultiplayer || (mpState.active && !mpState.finished))) {
+        clickAssistAccum += dt;
+        if (clickAssistAccum >= 0.25) {
+          clickAssistAccum = 0;
+          const pulseGain = calcShotsPerClick(session) * 0.5;
+          session.shots += pulseGain;
+          session.lifetimeShots += pulseGain;
+        }
+      }
+
+      refreshTelemetryAndCounters();
+
+      storeRefreshAccum += dt;
+      if (storeRefreshAccum >= 0.25) {
+        storeRefreshAccum = 0;
+        renderLeaderboard();
+        renderStore();
+      }
+
+      saveAccum += dt;
+      const saveInterval = soloState.options?.autoSaveSec || 5;
+      if (saveAccum >= saveInterval) {
+        saveAccum = 0;
+        saveCareer();
+      }
+
+      requestAnimationFrame(mainGameLoop);
+    }
+
+    function bindAllEvents() {
+      document.getElementById('btnFullscreenToggle').addEventListener('click', toggleFullscreen);
+
+      document.getElementById('akRifleButton').addEventListener('click', (e) => {
+        fireAK47(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.activeElement?.tagName !== 'INPUT') {
+          e.preventDefault();
+          fireAK47();
+        }
+      });
+
+      document.getElementById('tabUnitsBtn').addEventListener('click', () => {
+        uiState.storeTab = 'units';
+        renderStore();
+      });
+      document.getElementById('tabModsBtn').addEventListener('click', () => {
+        uiState.storeTab = 'mods';
+        renderStore();
+      });
+      document.getElementById('tabOptionsBtn').addEventListener('click', () => {
+        uiState.storeTab = 'options';
+        renderStore();
+      });
+
+      document.querySelectorAll('.qty-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          uiState.buyQty = btn.dataset.qty;
+          renderStore();
+        });
+      });
+
+      document.getElementById('btnToggleSfx').addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        document.getElementById('sfxIcon').textContent = sfx.enabled ? '🔊' : '🔇';
+        document.getElementById('sfxLabel').textContent = sfx.enabled ? 'SFX: ON' : 'SFX: OFF';
+        showToast(sfx.enabled ? 'Audio Enabled' : 'Audio Muted', 'amber');
+      });
+
+      document.getElementById('btnResetCareer')?.addEventListener('click', () => {
+        soloState.shots = 0;
+        soloState.lifetimeShots = 0;
+        soloState.totalClicks = 0;
+        soloState.critHits = 0;
+        soloState.units = createBlankUnitsMap();
+        soloState.clickers = createBlankClickersMap();
+        soloState.mods = {};
+        lastKnownRank = 1;
+        saveCareer();
+        syncRifleVisualMods();
+        refreshAllUI();
+        showToast('Career progress reset', 'red');
+      });
+
+      document.getElementById('btnViewAllRanks').addEventListener('click', openRanksInspector);
+      document.getElementById('btnHeaderRank').addEventListener('click', openRanksInspector);
+      document.getElementById('btnCloseRanksModal').addEventListener('click', () => {
+        document.getElementById('ranksInspectorModal').classList.add('hidden');
+      });
+
+      const prestigeModal = document.getElementById('prestigeModal');
+      document.getElementById('btnPrestigeModal')?.addEventListener('click', () => {
+        const claimable = calcClaimablePrestigeMedals();
+        document.getElementById('prestigeCurrentMedals').textContent = fmtNum(soloState.prestigeMedals || 0);
+        document.getElementById('prestigeClaimableMedals').textContent = `+${fmtNum(claimable)}`;
+        document.getElementById('prestigeBonusPreview').textContent =
+          `Active Multiplier: ${getPrestigeMultiplier(soloState).toFixed(2)}x (Next: ${(1 + ((soloState.prestigeMedals || 0) + claimable) * 0.25).toFixed(2)}x)`;
+        prestigeModal.classList.remove('hidden');
+      });
+      document.getElementById('btnClosePrestigeModal')?.addEventListener('click', () => {
+        prestigeModal.classList.add('hidden');
+      });
+      document.getElementById('btnConfirmPrestige')?.addEventListener('click', () => {
+        const claimable = calcClaimablePrestigeMedals();
+        if (claimable <= 0) {
+          showToast('At least 5.00M lifetime shots required for Prestige!', 'red');
+          return;
+        }
+        soloState.prestigeMedals = (soloState.prestigeMedals || 0) + claimable;
+        soloState.shots = 0;
+        soloState.units = createBlankUnitsMap();
+        soloState.clickers = createBlankClickersMap();
+        soloState.mods = {};
+        saveCareer();
+        syncRifleVisualMods();
+        prestigeModal.classList.add('hidden');
+        refreshAllUI();
+        showToast(`Claimed +${claimable} Prestige Medals!`, 'green');
+      });
+
+      document.getElementById('btnOpenMpModal')?.addEventListener('click', () => {
+        document.getElementById('mpConfigModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseMpModal')?.addEventListener('click', () => {
+        document.getElementById('mpConfigModal').classList.add('hidden');
+      });
+
+      const raceBtn = document.getElementById('btnChooseTargetRace');
+      const timeBtn = document.getElementById('btnChooseTimeAttack');
+      if (raceBtn && timeBtn) {
+        raceBtn.addEventListener('click', () => {
+          mpState.mode = 'race';
+          raceBtn.className = 'p-4 rounded-2xl border-2 border-amber-400 bg-amber-500/15 text-left transition cursor-pointer';
+          timeBtn.className = 'p-4 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 text-left transition cursor-pointer';
+        });
+        timeBtn.addEventListener('click', () => {
+          mpState.mode = 'timed';
+          timeBtn.className = 'p-4 rounded-2xl border-2 border-emerald-400 bg-emerald-500/15 text-left transition cursor-pointer';
+          raceBtn.className = 'p-4 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 text-left transition cursor-pointer';
+        });
+      }
+
+      document.querySelectorAll('.mp-target-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('mpTargetInput').value = btn.dataset.target;
+        });
+      });
+
+      document.querySelectorAll('.mp-sec-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('mpSecondsInput').value = btn.dataset.sec;
+        });
+      });
+
+      document.getElementById('btnLaunchMpMatch')?.addEventListener('click', startMultiplayerMatch);
+      document.getElementById('btnEndMpEarly')?.addEventListener('click', () => {
+        concludeMultiplayerMatch('Match ended early by commander.');
+      });
+      document.getElementById('btnRematch')?.addEventListener('click', startMultiplayerMatch);
+      document.getElementById('btnChangeModeAfterMatch')?.addEventListener('click', () => {
+        document.getElementById('mpPodiumModal').classList.add('hidden');
+        document.getElementById('mpConfigModal').classList.remove('hidden');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCareer();
+      lastKnownRank = computeRank(soloState.lifetimeShots).rank;
+      bindAllEvents();
+      syncRifleVisualMods();
+      refreshAllUI();
+      requestAnimationFrame(mainGameLoop);
+    });
+
+  </script>
+</body>
+</html>
